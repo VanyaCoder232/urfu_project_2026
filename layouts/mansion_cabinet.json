@@ -133,7 +133,7 @@
 					"type": "Entity",
 					"properties": {
 						"initially-visible": true,
-						"initial-animation": "Animation 1",
+						"initial-animation": "Анимация 1",
 						"initial-frame": 0,
 						"enable-collisions": true,
 						"live-preview": false
@@ -209,6 +209,50 @@
 						"y": 496,
 						"width": 42,
 						"height": 71,
+						"originX": 0.5,
+						"originY": 0.5,
+						"color": [
+							1,
+							1,
+							1,
+							1
+						],
+						"z": 0,
+						"angle": 0
+					}
+				},
+				{
+					"type": "Entity",
+					"properties": {
+						"initially-visible": true,
+						"initial-animation": "Анимация 2",
+						"initial-frame": 0,
+						"enable-collisions": true,
+						"live-preview": false
+					},
+					"uid": 35,
+					"sid": 494744345449578,
+					"tags": "",
+					"instanceVariables": {
+						"type": "cabinet_bloodOnTheFloor"
+					},
+					"behaviors": {
+						"Твёрдый": {
+							"properties": {
+								"enabled": true,
+								"use-instance-tags": true,
+								"tags": ""
+							}
+						}
+					},
+					"materialSurfaceType": "smooth",
+					"showing": true,
+					"locked": false,
+					"world": {
+						"x": 725,
+						"y": 677,
+						"width": 32,
+						"height": 32,
 						"originX": 0.5,
 						"originY": 0.5,
 						"color": [
@@ -427,6 +471,40 @@
 						"height": 75,
 						"originX": 0,
 						"originY": 0,
+						"color": [
+							1,
+							1,
+							1,
+							1
+						],
+						"z": 0,
+						"angle": 0
+					}
+				},
+				{
+					"type": "EvidenceJournal",
+					"properties": {
+						"initially-visible": false,
+						"initial-animation": "Animation 1",
+						"initial-frame": 0,
+						"enable-collisions": true,
+						"live-preview": false
+					},
+					"uid": 34,
+					"sid": 959986534622722,
+					"tags": "",
+					"instanceVariables": {},
+					"behaviors": {},
+					"materialSurfaceType": "smooth",
+					"showing": true,
+					"locked": false,
+					"world": {
+						"x": 828,
+						"y": 486,
+						"width": 1555,
+						"height": 806,
+						"originX": 0.5,
+						"originY": 0.5,
 						"color": [
 							1,
 							1,

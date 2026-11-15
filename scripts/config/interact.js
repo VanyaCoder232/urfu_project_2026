@@ -50,6 +50,7 @@ export const InteractManager = {
         // Выполняем переход в дверь или взаимодействие с Entity
         if (objCategory === "door" && closestObj) {
             runtime.globalVars.IsEntityInteractionActive = true;
+            runtime.globalVars.IsValidPlayerMoving = false;
             const targetLayout = closestObj.instVars.targetLayout;
             const targetDoorId = closestObj.instVars.targetDoorId;
 
@@ -59,6 +60,7 @@ export const InteractManager = {
                 console.error("У объекта Door не заполнена переменная targetLayout!", closestObj);
             }
             runtime.globalVars.IsEntityInteractionActive = false;
+            runtime.globalVars.IsValidPlayerMoving = true;
 
         } else if (objCategory === "entity" && closestObj) {
             await this.tryInteract(runtime, closestObj);
@@ -72,6 +74,7 @@ export const InteractManager = {
             if (next.done) {
                 this.currentSequence = null;
                 runtime.globalVars.IsEntityInteractionActive = false;
+                runtime.globalVars.IsValidPlayerMoving = true;
             }
             return;
         }
@@ -83,12 +86,14 @@ export const InteractManager = {
 
         if (action) {
             runtime.globalVars.IsEntityInteractionActive = true;
+            runtime.globalVars.IsValidPlayerMoving = false;
 
             this.currentSequence = action(runtime, entity);
             const next = this.currentSequence.next();
             if (next.done) {
                 this.currentSequence = null;
                 runtime.globalVars.IsEntityInteractionActive = false;
+                runtime.globalVars.IsValidPlayerMoving = true;
             }
         }
     }
@@ -149,6 +154,15 @@ export const InteractActions = {
         yield;
 
         closeDialoguePanel(runtime);
+    },
+
+    // Осмотр лужи крови в кабинете (улика)
+    "cabinet_bloodOnTheFloor" : function*(runtime,entity){
+        showDialoguePanel(runtime, "bottom" , "Странная запёкшаяся кровь, возможно хозяина.");
+        globalThis.EvidenceManager.addNewEvidence(globalThis.EvidenceTypes.cabinet_bloodOnTheFloor)
+        yield;
+
+        closeDialoguePanel(runtime)
     }
 };
 

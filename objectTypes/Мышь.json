@@ -1,0 +1,12 @@
+{
+	"name": "Мышь",
+	"plugin-id": "Mouse",
+	"sid": 850018807741858,
+	"singleglobal-inst": {
+		"type": "Мышь",
+		"properties": {},
+		"uid": 37,
+		"sid": 380147286341848,
+		"tags": ""
+	}
+}

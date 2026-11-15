@@ -52,6 +52,16 @@
 			"sid": 780727123847110
 		},
 		{
+			"eventType": "variable",
+			"name": "IsValidPlayerMoving",
+			"type": "boolean",
+			"initialValue": "true",
+			"comment": "Может ли игрок двигаться",
+			"isStatic": false,
+			"isConstant": false,
+			"sid": 979140586220766
+		},
+		{
 			"eventType": "block",
 			"conditions": [
 				{
@@ -60,6 +70,14 @@
 					"sid": 651650108460857,
 					"parameters": {
 						"key": 87
+					}
+				},
+				{
+					"id": "compare-boolean-eventvar",
+					"objectClass": "System",
+					"sid": 900724291256268,
+					"parameters": {
+						"variable": "IsValidPlayerMoving"
 					}
 				}
 			],
@@ -85,6 +103,14 @@
 					"parameters": {
 						"key": 65
 					}
+				},
+				{
+					"id": "compare-boolean-eventvar",
+					"objectClass": "System",
+					"sid": 594005609768082,
+					"parameters": {
+						"variable": "IsValidPlayerMoving"
+					}
 				}
 			],
 			"actions": [
@@ -109,6 +135,14 @@
 					"parameters": {
 						"key": 83
 					}
+				},
+				{
+					"id": "compare-boolean-eventvar",
+					"objectClass": "System",
+					"sid": 887140133297771,
+					"parameters": {
+						"variable": "IsValidPlayerMoving"
+					}
 				}
 			],
 			"actions": [
@@ -132,6 +166,14 @@
 					"sid": 767056756454655,
 					"parameters": {
 						"key": 68
+					}
+				},
+				{
+					"id": "compare-boolean-eventvar",
+					"objectClass": "System",
+					"sid": 691615835384270,
+					"parameters": {
+						"variable": "IsValidPlayerMoving"
 					}
 				}
 			],
@@ -216,6 +258,14 @@
 						"variable": "isPlayerJumped"
 					},
 					"isInverted": true
+				},
+				{
+					"id": "compare-boolean-eventvar",
+					"objectClass": "System",
+					"sid": 488970066379306,
+					"parameters": {
+						"variable": "IsValidPlayerMoving"
+					}
 				}
 			],
 			"actions": [
@@ -301,6 +351,90 @@
 				}
 			],
 			"sid": 405249604882536
+		},
+		{
+			"eventType": "block",
+			"conditions": [
+				{
+					"id": "on-key-pressed",
+					"objectClass": "Клавиатура",
+					"sid": 541397010994480,
+					"parameters": {
+						"key": 84
+					}
+				}
+			],
+			"actions": [
+				{
+					"type": "script",
+					"language": "javascript",
+					"script": [
+						"// Проверяем, что мы в реальном мире (в мире снов журнал не доступен)",
+						"if (globalThis.GameStateContext?.currentState !== \"real\") return;",
+						"",
+						"if (globalThis.EvidenceManager) {",
+						"\tif (!globalThis.EvidenceManager.isEvidenceJournalShowed){",
+						"    \tglobalThis.EvidenceManager.showJournal(runtime);",
+						"\t}",
+						"} ",
+						"else {",
+						"    console.error(\"EvidenceManager не найден!\");",
+						"}"
+					]
+				},
+				{
+					"id": "wait",
+					"objectClass": "System",
+					"sid": 175266760573154,
+					"parameters": {
+						"seconds": "0.2",
+						"use-timescale": true
+					}
+				}
+			],
+			"sid": 389853301101923
+		},
+		{
+			"eventType": "block",
+			"conditions": [
+				{
+					"id": "on-key-released",
+					"objectClass": "Клавиатура",
+					"sid": 138034999055543,
+					"parameters": {
+						"key": 84
+					}
+				}
+			],
+			"actions": [
+				{
+					"type": "script",
+					"language": "javascript",
+					"script": [
+						"// Проверяем, что мы в реальном мире (в мире снов журнал не доступен)",
+						"if (globalThis.GameStateContext?.currentState !== \"real\") return;",
+						"",
+						"if (globalThis.EvidenceManager) {",
+						"\tif (globalThis.EvidenceManager.isEvidenceJournalShowed){",
+						"    \tglobalThis.EvidenceManager.hideJournal(runtime);",
+						"\t}",
+						"} ",
+						"else {",
+						"    console.error(\"EvidenceManager не найден!\");",
+						"}"
+					]
+				},
+				{
+					"id": "wait",
+					"objectClass": "System",
+					"sid": 846762457035111,
+					"parameters": {
+						"seconds": "0.2",
+						"use-timescale": true
+					}
+				}
+			],
+			"sid": 909608268815044
 		}
 	],
 	"sid": 648042193514149

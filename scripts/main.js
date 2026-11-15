@@ -1,6 +1,9 @@
 import { Inventory } from "./components/inventory.js";
 import { InteractManager } from "./config/interact.js";
 import { GameStates } from "./config/states.js";
+import { EvidenceManager } from "./config/evidence.js";
+import { EvidenceTypes } from "./config/evidence.js";
+
 
 // Настройки камеры-бокса (Пункты 6 и 8 GDD)
 const CAMERA_DEADZONE_W = 120; // Половина ширины области удержания
@@ -17,8 +20,10 @@ runOnStartup(async runtime => {
 });
 
 async function OnBeforeProjectStart(runtime) {
-    // 1. Привязываем менеджер взаимодействий к глобальной видимости
+    // 1. Привязываем менеджер взаимодействий к глобальной видимости и пр. что нужно
     globalThis.InteractManager = InteractManager;
+    globalThis.EvidenceManager = EvidenceManager;
+    globalThis.EvidenceTypes = EvidenceTypes;
 
     // 2. Создаем ЕДИНЫЙ глобальный контекст игры
     globalThis.GameStateContext = {
@@ -37,7 +42,7 @@ async function OnBeforeProjectStart(runtime) {
         changeWorld(stateName) {
             this.currentState = stateName;
 
-            // Закрываем все панели диалогов при смене мира
+            // Закрываем все панели диалогов при смене мира и пр. (напр. журнал)
             if (runtime.objects.DialogPanelTop) {
                 runtime.objects.DialogPanelTop.getAllInstances().forEach(i => i.isVisible = false);
                 runtime.objects.DialogPanelBottom.getAllInstances().forEach(i => i.isVisible = false);
@@ -55,6 +60,7 @@ async function OnBeforeProjectStart(runtime) {
 
     // 3. Обработчик загрузки КАЖДОГО макета (срабатывает при переходе через двери и миры)
     runtime.addEventListener("afterlayoutstart", () => {
+        globalThis.EvidenceManager.hideJournal(runtime);
         const player = runtime.objects.PlayerBox?.getFirstInstance();
         if (!player) return;
 
