@@ -122,6 +122,73 @@ export const InteractActions = {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
     },
+    "switcherToRealWorld1": function* (runtime,entity){
+        showDialoguePanel(runtime, "bottom", "Что-то странное виднеется в этой темноте");
+        yield;
+        closeDialoguePanel(runtime)
+        if (globalThis.GameStateContext) {
+            globalThis.GameStateContext.changeWorld("real");
+        } else {
+            console.error("Глобальный GameStateContext не инициализирован!");
+        }
+        showDialoguePanel(runtime,"bottom", "бррр... Господи, приснится же такое... Ладно, пора на работу.")
+        yield;
+        closeDialoguePanel(runtime)
+
+    },
+    
+    "switcherToRealWorld2": function* (runtime,entity){
+        showDialoguePanel(runtime, "bottom", "Нечто изменилось в этом мире, но стало теплее. Это темнота стала приятней?");
+        yield;
+
+        closeDialoguePanel(runtime)
+        if (globalThis.GameStateContext) {
+            globalThis.GameStateContext.changeWorld("real");
+        } else {
+            console.error("Глобальный GameStateContext не инициализирован!");
+        }
+        
+        showDialoguePanel(runtime,"bottom", "Опять нужно вставать на работу. Интересно, почему мне снится один и тот же сон, но... почему-то другой.")
+        yield;
+        closeDialoguePanel(runtime)
+        
+    },
+
+    "switcherToRealWorld3": function* (runtime,entity){
+        showDialoguePanel(runtime, "bottom", "Зачем ты убил нас при штурме здания?");
+        yield;
+
+        showDialoguePanel(runtime, "bottom", " -Простите, я не хотел, это была случайность.");
+        yield;
+
+        showDialoguePanel(runtime, "bottom", "СЛУЧАЙНОСТЬ... да... случайность, легко говорить об этом. тебе ещё сниятся кошмары?");
+        yield;
+
+        showDialoguePanel(runtime, "bottom", "-Да, к сожалению, и похоже, что до конца моих дней.");
+        yield;
+
+        showDialoguePanel(runtime, "bottom", "Так тебе и надо, никчёмный шериф, не способный нормально выполнять свою работу.");
+        yield;
+
+        showDialoguePanel(runtime, "bottom", "-Я знаю, но мне самому не приятно.");
+        yield;
+
+        showDialoguePanel(runtime, "bottom", "Вдруг всю комнату озарил яркий свет. Снова он. Что ж. Пора снова в этот мир кошмаров. Как будто что-то изменится");
+        yield;
+        closeDialoguePanel(runtime)
+        if (globalThis.GameStateContext) {
+            globalThis.GameStateContext.changeWorld("real");
+        } else {
+            console.error("Глобальный GameStateContext не инициализирован!");
+        }
+        
+    },
+    
+    "switcherToRealWorld_wrong" : function* (runtime,entity){
+        showDialoguePanel(runtime, "bottom", "Ты не там ищешь, глупец. Только упав на дно ты найдёшь то, что ищешь.");
+        yield;
+        closeDialoguePanel(runtime)
+    },
 
     // Сюжетный диалог осмотра стола/улики, плавно переходящий в битву мира снов
     "testOpenerDialogue": function* (runtime, entity) {

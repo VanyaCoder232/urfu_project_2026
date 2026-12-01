@@ -1,6 +1,5 @@
 export const EvidenceManager = {
     isEvidenceJournalShowed: false,
-
     // Данные для отображения улик в виде сетки:
     START_X: 210,
     START_Y: 140,

@@ -3,6 +3,7 @@ import { InteractManager } from "./config/interact.js";
 import { GameStates } from "./config/states.js";
 import { EvidenceManager } from "./config/evidence.js";
 import { EvidenceTypes } from "./config/evidence.js";
+import { DreamManager } from "./config/dreamManager.js";
 
 
 // Настройки камеры-бокса (Пункты 6 и 8 GDD)
@@ -24,6 +25,7 @@ async function OnBeforeProjectStart(runtime) {
     globalThis.InteractManager = InteractManager;
     globalThis.EvidenceManager = EvidenceManager;
     globalThis.EvidenceTypes = EvidenceTypes;
+    globalThis.DreamManager = DreamManager;
 
     // 2. Создаем ЕДИНЫЙ глобальный контекст игры
     globalThis.GameStateContext = {

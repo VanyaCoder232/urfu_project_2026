@@ -1,6 +1,6 @@
 {
 	"projectFormatVersion": 1,
-	"savedWithRelease": 50603,
+	"savedWithRelease": 50604,
 	"name": "urfu_project_2026",
 	"runtime": "c3",
 	"useWorker": "auto",
@@ -116,7 +116,9 @@
 			"Макет 1",
 			"Макет 2",
 			"daive_room",
-			"mansion_cabinet"
+			"mansion_cabinet",
+			"dream3",
+			"dream2"
 		],
 		"subfolders": []
 	},
@@ -176,6 +178,14 @@
 							"name": "evidence.js",
 							"type": "application/javascript",
 							"sid": 808056725963830,
+							"script-info": {
+								"purpose": "none"
+							}
+						},
+						{
+							"name": "dreamManager.js",
+							"type": "application/javascript",
+							"sid": 274453460588331,
 							"script-info": {
 								"purpose": "none"
 							}
