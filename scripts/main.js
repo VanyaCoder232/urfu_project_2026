@@ -20,12 +20,30 @@ runOnStartup(async runtime => {
     });
 });
 
+
 async function OnBeforeProjectStart(runtime) {
+
+
     // 1. Привязываем менеджер взаимодействий к глобальной видимости и пр. что нужно
     globalThis.InteractManager = InteractManager;
     globalThis.EvidenceManager = EvidenceManager;
     globalThis.EvidenceTypes = EvidenceTypes;
     globalThis.DreamManager = DreamManager;
+
+
+    // runtime.addEventListener("keydown", async (e) => {
+    // // Проверяем физическую клавишу E (работает в любой раскладке) и игнорируем автоповтор при зажатии
+    //     if (runtime.keyboard.isKeyDown("E") || runtime.keyboard.isKeyDown("e")) {
+    //         const isInteracted = await globalThis.InteractManager?.handleInteractKey(runtime);
+
+    //         // Если взаимодействия не было И мы в мире снов — стреляем
+    //         if (!isInteracted && globalThis.GameStateContext?.currentState === "dream") {
+    //             shootInDream(runtime);
+    //         }
+    //     }
+    // });
+
+
 
     // 2. Создаем ЕДИНЫЙ глобальный контекст игры
     globalThis.GameStateContext = {
@@ -137,17 +155,26 @@ async function OnBeforeProjectStart(runtime) {
                 platform.maxSpeed = runtime.keyboard.isKeyDown("Shift") ? 600 : 330;
             }
 
-            // СТРЕЛЬБА И БОЕВКА: Нажатие на клавишу E в мире снов
-            if (runtime.keyboard.isKeyDown("E") || runtime.keyboard.isKeyDown("e")) {
-                const now = runtime.gameTime;
-                if (!player.instVars.lastShotTime || now - player.instVars.lastShotTime > 0.4) {
-                    player.instVars.lastShotTime = now;
-                    console.log("💥 БОЙ: Выстрел в мире снов!");
-                    if (runtime.objects.Audio) {
-                        runtime.objects.Audio.play("shoot_sound", false, -5);
-                    }
-                }
-            }
+        //     // СТРЕЛЬБА И БОЕВКА: Нажатие на клавишу E в мире снов
+        //     if (runtime.keyboard.isKeyDown("E") || runtime.keyboard.isKeyDown("e")) {
+        //         // Проверяем, что мы в реальном мире (в мире снов E отвечает за стрельбу)
+        //         // if (globalThis.GameStateContext?.currentState !== "real") return;
+        //         console.log("Взаимодействие в мире снов.")
+        //         if (globalThis.InteractManager) {
+        //             globalThis.InteractManager.handleInteractKey(runtime);
+        //         } 
+        //         else {
+        //             console.error("InteractManager не найден!");
+        //         }
+        //         // const now = runtime.gameTime;
+        //         // if (!player.instVars.lastShotTime || now - player.instVars.lastShotTime > 0.4) {
+        //         //     player.instVars.lastShotTime = now;
+        //         //     console.log("💥 БОЙ: Выстрел в мире снов!");
+        //         //     if (runtime.objects.Audio) {
+        //         //         runtime.objects.Audio.play("shoot_sound", false, -5);
+        //         //     }
+        //         // }
+        //     }
         }
 
         // --- ОБЩАЯ ЛОГИКА ДЛЯ ОБОИХ МИРОВ: КАМЕРА-БОКС (Пункты 6 и 8 GDD) ---

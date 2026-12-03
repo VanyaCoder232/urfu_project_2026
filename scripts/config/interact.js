@@ -5,15 +5,16 @@ export const InteractManager = {
     // Единый метод, вызываемый из Event Sheet при нажатии клавиши E
     async handleInteractKey(runtime) {
         // Если игрок в мире снов (бой/платформер), взаимодействия реального мира не запускаем
-        if (globalThis.GameStateContext && globalThis.GameStateContext.currentState !== "real") {
-            return;
-        }
+        // if (globalThis.GameStateContext && globalThis.GameStateContext.currentState !== "real") {
+        //     return;
+        // }
 
         // 1. Если диалог или взаимодействие уже запущены — продвигаем его дальше
         if (this.currentSequence) {
             await this.tryInteract(runtime, null);
-            return;
+            return true; // Клавиша E занята диалогом
         }
+
 
         const player = runtime.objects.PlayerBox?.getFirstInstance();
         if (!player) return;
@@ -23,19 +24,19 @@ export const InteractManager = {
         let minDist = INTERACT_RADIUS;
         let objCategory = null; // "door" или "entity"
 
-        // Ищем ближайшую дверь (отдельный объект Door)
-        if (runtime.objects.Door) {
-            for (const door of runtime.objects.Door.getAllInstances()) {
-                const dist = Math.hypot(player.x - door.x, player.y - door.y);
-                if (dist <= minDist) {
-                    minDist = dist;
-                    closestObj = door;
-                    objCategory = "door";
-                }
+        // Двери ищем только в реальном мире
+    if (globalThis.GameStateContext?.currentState === "real" && runtime.objects.Door) {
+        for (const door of runtime.objects.Door.getAllInstances()) {
+            const dist = Math.hypot(player.x - door.x, player.y - door.y);
+            if (dist <= minDist) {
+                minDist = dist;
+                closestObj = door;
+                objCategory = "door";
             }
         }
+    }
 
-        // Ищем ближайший интерактивный объект Entity (кровать, улики, NPC)
+        // Интерактивные сущности (Entity) ищем в обоих мирах
         if (runtime.objects.Entity) {
             for (const entity of runtime.objects.Entity.getAllInstances()) {
                 const dist = Math.hypot(player.x - entity.x, player.y - entity.y);
@@ -47,6 +48,7 @@ export const InteractManager = {
             }
         }
 
+
         // Выполняем переход в дверь или взаимодействие с Entity
         if (objCategory === "door" && closestObj) {
             runtime.globalVars.IsEntityInteractionActive = true;
@@ -56,15 +58,24 @@ export const InteractManager = {
 
             if (targetLayout && globalThis.GameStateContext) {
                 globalThis.GameStateContext.goToRoom(targetLayout, targetDoorId);
+                
+
             } else {
                 console.error("У объекта Door не заполнена переменная targetLayout!", closestObj);
             }
             runtime.globalVars.IsEntityInteractionActive = false;
             runtime.globalVars.IsValidPlayerMoving = true;
 
+            return true;
         } else if (objCategory === "entity" && closestObj) {
             await this.tryInteract(runtime, closestObj);
+            return true;
+
         }
+        // Рядом нет ни дверей, ни сущностей — клавиша E свободна (можно стрелять)
+
+        return false;
+
     },
 
     // Обработка конкретной сущности Entity по её переменной type
@@ -103,14 +114,32 @@ export const InteractManager = {
 export const InteractActions = {
     // Осмотр кровати в комнате ГГ (по второму нажатию E переносит в мир снов)
     "bed": function* (runtime, entity) {
+
         showDialoguePanel(runtime, "top", "Ваша кровать. Выглядит помятой после бессонной ночи.");
-        showDialoguePanel(runtime, "bottom", "Нажмите E еще раз, чтобы лечь спать и погрузиться в мир снов...");
-        yield; // Ждем следующего нажатия E
-
-        closeDialoguePanel(runtime);
-
-        if (globalThis.GameStateContext) {
-            globalThis.GameStateContext.changeWorld("dream");
+        if (globalThis.DreamManager){
+            // Проверка на то, последний ли сон.
+            if (globalThis.DreamManager.nextValidDream >= globalThis.DreamManager.listOfDreams.length ){
+            showDialoguePanel(runtime, "bottom", "Похоже, мне уже невозможно будет уснуть");
+            yield; // Ждем следующего нажатия E
+            closeDialoguePanel(runtime);
+            // Остались сны.
+            } else {
+                // Если сон доступен.
+                if (globalThis.DreamManager.isValidToDream){
+                    showDialoguePanel(runtime, "bottom", "Нажмите E еще раз, чтобы лечь спать и погрузиться в мир снов...");
+                    yield; // Ждем следующего нажатия E
+                    closeDialoguePanel(runtime);
+                    if (globalThis.GameStateContext) {
+                        globalThis.GameStateContext.changeWorld("dream");
+                    }
+                // Если сон НЕ доступен.
+                } else {
+                    showDialoguePanel(runtime, "bottom", "Похоже, что-то надо сделать ещё, прежде чем лечь спать.");
+                    yield; // Ждем следующего нажатия E
+                    closeDialoguePanel(runtime);
+                }
+                
+            }
         }
     },
 
@@ -122,18 +151,21 @@ export const InteractActions = {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
     },
+    
     "switcherToRealWorld1": function* (runtime,entity){
+        console.log("switcherToRealWorld1 launched");
         showDialoguePanel(runtime, "bottom", "Что-то странное виднеется в этой темноте");
         yield;
         closeDialoguePanel(runtime)
+
         if (globalThis.GameStateContext) {
             globalThis.GameStateContext.changeWorld("real");
         } else {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
-        showDialoguePanel(runtime,"bottom", "бррр... Господи, приснится же такое... Ладно, пора на работу.")
-        yield;
-        closeDialoguePanel(runtime)
+        // showDialoguePanel(runtime,"bottom", "бррр... Господи, приснится же такое... Ладно, пора на работу.")
+        // yield;
+        // closeDialoguePanel(runtime)
 
     },
     
@@ -148,9 +180,9 @@ export const InteractActions = {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
         
-        showDialoguePanel(runtime,"bottom", "Опять нужно вставать на работу. Интересно, почему мне снится один и тот же сон, но... почему-то другой.")
-        yield;
-        closeDialoguePanel(runtime)
+        // showDialoguePanel(runtime,"bottom", "Опять нужно вставать на работу. Интересно, почему мне снится один и тот же сон, но... почему-то другой.")
+        // yield;
+        // closeDialoguePanel(runtime)
         
     },
 

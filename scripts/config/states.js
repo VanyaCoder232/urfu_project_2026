@@ -3,6 +3,10 @@ export const GameStates = {
     real: {
         init: (runtime) => {
             console.log("Состояние: Реальный мир (Расследование)");
+            // Выход из сна
+            if (globalThis.DreamManager) {
+                globalThis.DreamManager.goOutFromDream(runtime);
+            }
             const player = runtime.objects.PlayerBox.getFirstInstance();
             if (player) {
                 // В реальном мире включаем вид сверху (8 Направлений), полностью гасим платформер

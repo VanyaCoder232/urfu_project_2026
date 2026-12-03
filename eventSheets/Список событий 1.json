@@ -317,13 +317,36 @@
 					"language": "javascript",
 					"script": [
 						"// Проверяем, что мы в реальном мире (в мире снов E отвечает за стрельбу)",
-						"if (globalThis.GameStateContext?.currentState !== \"real\") return;",
+						"// if (globalThis.GameStateContext?.currentState !== \"real\") return;",
 						"",
 						"if (globalThis.InteractManager) {",
-						"    globalThis.InteractManager.handleInteractKey(runtime);",
+						"    const isInteracted = await globalThis.InteractManager?.handleInteractKey(runtime);",
+						"",
+						"\t// Если взаимодействия не было И мы в мире снов — стреляем",
+						"\tif (!isInteracted && globalThis.GameStateContext?.currentState === \"dream\") {",
+						"\t\tshootInDream(runtime);",
+						"\t}",
 						"} ",
 						"else {",
 						"    console.error(\"InteractManager не найден!\");",
+						"}",
+						"",
+						"// Отдельная функция выстрела в мире снов",
+						"function shootInDream(runtime) {",
+						"    const player = runtime.objects.PlayerBox?.getFirstInstance();",
+						"    if (!player) return;",
+						"",
+						"    const now = runtime.gameTime;",
+						"    // Проверка кулдауна (0.4 сек)",
+						"    if (!player.instVars.lastShotTime || now - player.instVars.lastShotTime > 0.4) {",
+						"        player.instVars.lastShotTime = now;",
+						"        console.log(\"💥 БОЙ: Выстрел в мире снов!\");",
+						"        if (runtime.objects.Audio) {",
+						"                runtime.objects.Audio.play(\"shoot_sound\", false, -5);",
+						"        }",
+						"        // Сюда добавите спавн пули: runtime.objects.Bullet.createInstance(...)",
+						"        ",
+						"    }",
 						"}"
 					]
 				}
@@ -435,6 +458,72 @@
 				}
 			],
 			"sid": 909608268815044
+		},
+		{
+			"eventType": "block",
+			"conditions": [
+				{
+					"id": "on-mouse-wheel",
+					"objectClass": "Мышь",
+					"sid": 160938805490855,
+					"parameters": {
+						"direction": "up"
+					}
+				}
+			],
+			"actions": [
+				{
+					"type": "script",
+					"language": "javascript",
+					"script": [
+						"// Проверяем, что мы в реальном мире (в мире снов журнал не доступен)",
+						"if (globalThis.GameStateContext?.currentState !== \"real\") return;",
+						"",
+						"if (globalThis.EvidenceManager) {",
+						"\tif (globalThis.EvidenceManager.isEvidenceJournalShowed) {",
+						"\t\tglobalThis.EvidenceManager.changeScrollTargetRow(runtime,1);",
+						"\t} ",
+						"}\t",
+						"else {",
+						"    console.error(\"EvidenceManager не найден!\");",
+						"}"
+					]
+				}
+			],
+			"sid": 150044056297637
+		},
+		{
+			"eventType": "block",
+			"conditions": [
+				{
+					"id": "on-mouse-wheel",
+					"objectClass": "Мышь",
+					"sid": 924930191621727,
+					"parameters": {
+						"direction": "up"
+					}
+				}
+			],
+			"actions": [
+				{
+					"type": "script",
+					"language": "javascript",
+					"script": [
+						"// Проверяем, что мы в реальном мире (в мире снов журнал не доступен)",
+						"if (globalThis.GameStateContext?.currentState !== \"real\") return;",
+						"",
+						"if (globalThis.EvidenceManager) {",
+						"\tif (globalThis.EvidenceManager.isEvidenceJournalShowed) {",
+						"\t\tglobalThis.EvidenceManager.changeScrollTargetRow(runtime,-1);",
+						"\t} ",
+						"} ",
+						"else {",
+						"    console.error(\"EvidenceManager не найден!\");",
+						"}"
+					]
+				}
+			],
+			"sid": 157940234932765
 		}
 	],
 	"sid": 648042193514149
