@@ -118,7 +118,10 @@
 			"daive_room",
 			"mansion_cabinet",
 			"dream3",
-			"dream2"
+			"dream2",
+			"mansion_archive",
+			"secret_corridor",
+			"crime_scene"
 		],
 		"subfolders": []
 	},

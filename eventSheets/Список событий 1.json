@@ -524,6 +524,34 @@
 				}
 			],
 			"sid": 157940234932765
+		},
+		{
+			"eventType": "block",
+			"conditions": [
+				{
+					"id": "on-object-clicked",
+					"objectClass": "Мышь",
+					"sid": 536162389257222,
+					"parameters": {
+						"mouse-button": "left",
+						"click-type": "clicked",
+						"object-clicked": "Evidence"
+					}
+				}
+			],
+			"actions": [
+				{
+					"type": "script",
+					"language": "javascript",
+					"script": [
+						"const picked = runtime.objects.Evidence.getFirstPickedInstance();",
+						"if (picked && globalThis.EvidenceManager && globalThis.EvidenceManager.isEvidenceJournalShowed) {",
+						"    globalThis.EvidenceManager.selectEvidence(runtime, picked.instVars.EvidenceType);",
+						"}"
+					]
+				}
+			],
+			"sid": 877507239128596
 		}
 	],
 	"sid": 648042193514149

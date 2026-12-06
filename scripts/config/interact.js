@@ -4,37 +4,31 @@ export const InteractManager = {
 
     // Единый метод, вызываемый из Event Sheet при нажатии клавиши E
     async handleInteractKey(runtime) {
-        // Если игрок в мире снов (бой/платформер), взаимодействия реального мира не запускаем
-        // if (globalThis.GameStateContext && globalThis.GameStateContext.currentState !== "real") {
-        //     return;
-        // }
-
-        // 1. Если диалог или взаимодействие уже запущены — продвигаем его дальше
         if (this.currentSequence) {
             await this.tryInteract(runtime, null);
-            return true; // Клавиша E занята диалогом
+            return true;
         }
 
-
-        const player = runtime.objects.PlayerBox?.getFirstInstance();
-        if (!player) return;
+        const player = runtime.objects.PlayerBox ? runtime.objects.PlayerBox.getFirstInstance() : null;
+        if (!player) return false;
 
         const INTERACT_RADIUS = 64;
         let closestObj = null;
         let minDist = INTERACT_RADIUS;
-        let objCategory = null; // "door" или "entity"
+        let objCategory = null;
 
         // Двери ищем только в реальном мире
-    if (globalThis.GameStateContext?.currentState === "real" && runtime.objects.Door) {
-        for (const door of runtime.objects.Door.getAllInstances()) {
-            const dist = Math.hypot(player.x - door.x, player.y - door.y);
-            if (dist <= minDist) {
-                minDist = dist;
-                closestObj = door;
-                objCategory = "door";
+        const isRealWorld = globalThis.GameStateContext && globalThis.GameStateContext.currentState === "real";
+        if (isRealWorld && runtime.objects.Door) {
+            for (const door of runtime.objects.Door.getAllInstances()) {
+                const dist = Math.hypot(player.x - door.x, player.y - door.y);
+                if (dist <= minDist) {
+                    minDist = dist;
+                    closestObj = door;
+                    objCategory = "door";
+                }
             }
         }
-    }
 
         // Интерактивные сущности (Entity) ищем в обоих мирах
         if (runtime.objects.Entity) {
@@ -48,7 +42,6 @@ export const InteractManager = {
             }
         }
 
-
         // Выполняем переход в дверь или взаимодействие с Entity
         if (objCategory === "door" && closestObj) {
             runtime.globalVars.IsEntityInteractionActive = true;
@@ -58,24 +51,18 @@ export const InteractManager = {
 
             if (targetLayout && globalThis.GameStateContext) {
                 globalThis.GameStateContext.goToRoom(targetLayout, targetDoorId);
-                
-
             } else {
                 console.error("У объекта Door не заполнена переменная targetLayout!", closestObj);
             }
             runtime.globalVars.IsEntityInteractionActive = false;
             runtime.globalVars.IsValidPlayerMoving = true;
-
             return true;
         } else if (objCategory === "entity" && closestObj) {
             await this.tryInteract(runtime, closestObj);
             return true;
-
         }
-        // Рядом нет ни дверей, ни сущностей — клавиша E свободна (можно стрелять)
 
         return false;
-
     },
 
     // Обработка конкретной сущности Entity по её переменной type
@@ -93,7 +80,21 @@ export const InteractManager = {
         if (!entity || !entity.instVars) return;
 
         const actionName = entity.instVars.type;
-        const action = InteractActions[actionName];
+        let action = InteractActions[actionName];
+
+        // Если действие — одна из 20 улик (clue_01 ... clue_20)
+        if (!action && globalThis.EvidenceTypes && globalThis.EvidenceTypes[actionName]) {
+            const clueData = globalThis.EvidenceTypes[actionName];
+            action = function* (rt) {
+                showDialoguePanel(rt, "top", `${clueData.name} (${clueData.location})`);
+                showDialoguePanel(rt, "bottom", `${clueData.description}\nПервоначальный вывод: ${clueData.initialConclusion}`);
+                if (globalThis.EvidenceManager) {
+                    globalThis.EvidenceManager.addNewEvidence(clueData);
+                }
+                yield;
+                closeDialoguePanel(rt);
+            };
+        }
 
         if (action) {
             runtime.globalVars.IsEntityInteractionActive = true;
@@ -106,44 +107,37 @@ export const InteractManager = {
                 runtime.globalVars.IsEntityInteractionActive = false;
                 runtime.globalVars.IsValidPlayerMoving = true;
             }
+        } else {
+            console.warn(`Действие "${actionName}" не найдено ни в InteractActions, ни в EvidenceTypes!`);
         }
     }
 };
-
 // Функции-генераторы (function*) управления сценами и диалогами
 export const InteractActions = {
-    // Осмотр кровати в комнате ГГ (по второму нажатию E переносит в мир снов)
     "bed": function* (runtime, entity) {
-
         showDialoguePanel(runtime, "top", "Ваша кровать. Выглядит помятой после бессонной ночи.");
-        if (globalThis.DreamManager){
-            // Проверка на то, последний ли сон.
-            if (globalThis.DreamManager.nextValidDream >= globalThis.DreamManager.listOfDreams.length ){
-            showDialoguePanel(runtime, "bottom", "Похоже, мне уже невозможно будет уснуть");
-            yield; // Ждем следующего нажатия E
-            closeDialoguePanel(runtime);
-            // Остались сны.
+        if (globalThis.DreamManager) {
+            if (globalThis.DreamManager.nextValidDream >= globalThis.DreamManager.listOfDreams.length) {
+                showDialoguePanel(runtime, "bottom", "Похоже, мне уже невозможно будет уснуть");
+                yield;
+                closeDialoguePanel(runtime);
             } else {
-                // Если сон доступен.
-                if (globalThis.DreamManager.isValidToDream){
+                if (globalThis.DreamManager.isValidToDream) {
                     showDialoguePanel(runtime, "bottom", "Нажмите E еще раз, чтобы лечь спать и погрузиться в мир снов...");
-                    yield; // Ждем следующего нажатия E
+                    yield;
                     closeDialoguePanel(runtime);
                     if (globalThis.GameStateContext) {
                         globalThis.GameStateContext.changeWorld("dream");
                     }
-                // Если сон НЕ доступен.
                 } else {
                     showDialoguePanel(runtime, "bottom", "Похоже, что-то надо сделать ещё, прежде чем лечь спать.");
-                    yield; // Ждем следующего нажатия E
+                    yield;
                     closeDialoguePanel(runtime);
                 }
-                
             }
         }
     },
 
-    // Триггер немедленного перехода в мир снов
     "switcherToDreamWorld": function* (runtime, entity) {
         if (globalThis.GameStateContext) {
             globalThis.GameStateContext.changeWorld("dream");
@@ -151,49 +145,40 @@ export const InteractActions = {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
     },
-    
-    "switcherToRealWorld1": function* (runtime,entity){
+
+    "switcherToRealWorld1": function* (runtime, entity) {
         console.log("switcherToRealWorld1 launched");
         showDialoguePanel(runtime, "bottom", "Что-то странное виднеется в этой темноте");
         yield;
-        closeDialoguePanel(runtime)
+        closeDialoguePanel(runtime);
 
         if (globalThis.GameStateContext) {
             globalThis.GameStateContext.changeWorld("real");
         } else {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
-        // showDialoguePanel(runtime,"bottom", "бррр... Господи, приснится же такое... Ладно, пора на работу.")
-        // yield;
-        // closeDialoguePanel(runtime)
-
     },
-    
-    "switcherToRealWorld2": function* (runtime,entity){
+
+    "switcherToRealWorld2": function* (runtime, entity) {
         showDialoguePanel(runtime, "bottom", "Нечто изменилось в этом мире, но стало теплее. Это темнота стала приятней?");
         yield;
+        closeDialoguePanel(runtime);
 
-        closeDialoguePanel(runtime)
         if (globalThis.GameStateContext) {
             globalThis.GameStateContext.changeWorld("real");
         } else {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
-        
-        // showDialoguePanel(runtime,"bottom", "Опять нужно вставать на работу. Интересно, почему мне снится один и тот же сон, но... почему-то другой.")
-        // yield;
-        // closeDialoguePanel(runtime)
-        
     },
 
-    "switcherToRealWorld3": function* (runtime,entity){
+    "switcherToRealWorld3": function* (runtime, entity) {
         showDialoguePanel(runtime, "bottom", "Зачем ты убил нас при штурме здания?");
         yield;
 
         showDialoguePanel(runtime, "bottom", " -Простите, я не хотел, это была случайность.");
         yield;
 
-        showDialoguePanel(runtime, "bottom", "СЛУЧАЙНОСТЬ... да... случайность, легко говорить об этом. тебе ещё сниятся кошмары?");
+        showDialoguePanel(runtime, "bottom", "СЛУЧАЙНОСТЬ... да... случайность, легко говорить об этом. тебе ещё снятся кошмары?");
         yield;
 
         showDialoguePanel(runtime, "bottom", "-Да, к сожалению, и похоже, что до конца моих дней.");
@@ -207,22 +192,21 @@ export const InteractActions = {
 
         showDialoguePanel(runtime, "bottom", "Вдруг всю комнату озарил яркий свет. Снова он. Что ж. Пора снова в этот мир кошмаров. Как будто что-то изменится");
         yield;
-        closeDialoguePanel(runtime)
+        closeDialoguePanel(runtime);
+
         if (globalThis.GameStateContext) {
             globalThis.GameStateContext.changeWorld("real");
         } else {
             console.error("Глобальный GameStateContext не инициализирован!");
         }
-        
-    },
-    
-    "switcherToRealWorld_wrong" : function* (runtime,entity){
-        showDialoguePanel(runtime, "bottom", "Ты не там ищешь, глупец. Только упав на дно ты найдёшь то, что ищешь.");
-        yield;
-        closeDialoguePanel(runtime)
     },
 
-    // Сюжетный диалог осмотра стола/улики, плавно переходящий в битву мира снов
+    "switcherToRealWorld_wrong": function* (runtime, entity) {
+        showDialoguePanel(runtime, "bottom", "Ты не там ищешь, глупец. Только упав на дно ты найдёшь то, что ищешь.");
+        yield;
+        closeDialoguePanel(runtime);
+    },
+
     "testOpenerDialogue": function* (runtime, entity) {
         showDialoguePanel(runtime, "top", "Вы осматриваете странный алтарь в комнате детектива...");
         showDialoguePanel(runtime, "bottom", "Кажется, этот предмет связывает реальность и кошмары.");
@@ -238,54 +222,136 @@ export const InteractActions = {
             globalThis.GameStateContext.changeWorld("dream");
         }
     },
+
     "cabinet_desk": function* (runtime, entity) {
         showDialoguePanel(runtime, "top", "Массивный дубовый стол. Бумаги разбросаны в спешке.");
         showDialoguePanel(runtime, "bottom", "Среди черновиков лежит обгоревший конверт с печатью.");
-        yield; // Ждем второго нажатия E для закрытия
-
+        yield;
         closeDialoguePanel(runtime);
     },
 
-    // Осмотр книжного шкафа в кабинете
     "cabinet_bookshelf": function* (runtime, entity) {
         showDialoguePanel(runtime, "top", "Высокий книжный шкаф, забитый старыми архивами.");
         showDialoguePanel(runtime, "bottom", "На корешках вытиснены даты десятилетней давности.");
         yield;
-
         closeDialoguePanel(runtime);
     },
 
-    // Осмотр лужи крови в кабинете (улика)
-    "cabinet_bloodOnTheFloor" : function*(runtime,entity){
-        showDialoguePanel(runtime, "bottom" , "Странная запёкшаяся кровь, возможно хозяина.");
-        globalThis.EvidenceManager.addNewEvidence(globalThis.EvidenceTypes.cabinet_bloodOnTheFloor)
+    "archive_shelf": function* (runtime, entity) {
+        showDialoguePanel(runtime, "top", "Пыльный архивный стеллаж.");
+        showDialoguePanel(runtime, "bottom", "Здесь хранятся старые чертежи особняка и папки за 1996 год.");
         yield;
+        closeDialoguePanel(runtime);
+    },
 
-        closeDialoguePanel(runtime)
+    "liza_brown_interact": function* (runtime, entity) {
+        if (globalThis.DialogueManager && globalThis.DialogueManager.interactWith) {
+            yield* globalThis.DialogueManager.interactWith(runtime, "liza_brown", entity);
+        } else {
+            showDialoguePanel(runtime, "top", "Лиза Браун:");
+            showDialoguePanel(runtime, "bottom", "Детектив, я всё ещё не могу поверить в то, что случилось в кабинете.");
+            yield;
+            closeDialoguePanel(runtime);
+        }
+    },
+
+    "peter_doyle_interact": function* (runtime, entity) {
+        if (globalThis.DialogueManager && globalThis.DialogueManager.interactWith) {
+            yield* globalThis.DialogueManager.interactWith(runtime, "peter_doyle", entity);
+        } else {
+            showDialoguePanel(runtime, "top", "Питер Дойл:");
+            showDialoguePanel(runtime, "bottom", "Я просто убирался в хозяйственном крыле, мистер Дейв. К кабинету я не подходил.");
+            yield;
+            closeDialoguePanel(runtime);
+        }
+    },
+
+    "eleanor_interact": function* (runtime, entity) {
+        if (globalThis.DialogueManager && globalThis.DialogueManager.interactWith) {
+            yield* globalThis.DialogueManager.interactWith(runtime, "eleanor", entity);
+        } else {
+            showDialoguePanel(runtime, "top", "Управляющая Элеанор:");
+            showDialoguePanel(runtime, "bottom", "Осторожнее у окна, я уже порезалась, когда собирала крупные осколки.");
+            yield;
+            if (globalThis.EvidenceManager) {
+                globalThis.EvidenceManager.verifyEvidence("clue_09");
+            }
+            closeDialoguePanel(runtime);
+        }
+    },
+
+    "dwyer_interact": function* (runtime, entity) {
+        if (globalThis.DialogueManager && globalThis.DialogueManager.interactWith) {
+            yield* globalThis.DialogueManager.interactWith(runtime, "dwyer", entity);
+        } else {
+            showDialoguePanel(runtime, "top", "Начальник охраны Двайер:");
+            showDialoguePanel(runtime, "bottom", "Мой табельный пистолет был передан в кабинет под роспись. Проверьте журнал.");
+            yield;
+            if (globalThis.EvidenceManager) {
+                globalThis.EvidenceManager.verifyEvidence("clue_07");
+            }
+            closeDialoguePanel(runtime);
+        }
+    },
+
+    "morris_interact": function* (runtime, entity) {
+        if (globalThis.DialogueManager && globalThis.DialogueManager.interactWith) {
+            yield* globalThis.DialogueManager.interactWith(runtime, "morris", entity);
+        } else {
+            showDialoguePanel(runtime, "top", "Доктор Моррис:");
+            showDialoguePanel(runtime, "bottom", "Эта записка касается вечернего приёма лекарств для пациента в гостевом крыле.");
+            yield;
+            if (globalThis.EvidenceManager) {
+                globalThis.EvidenceManager.verifyEvidence("clue_08");
+            }
+            closeDialoguePanel(runtime);
+        }
+    },
+
+    "hale_interact": function* (runtime, entity) {
+        if (globalThis.DialogueManager && globalThis.DialogueManager.interactWith) {
+            yield* globalThis.DialogueManager.interactWith(runtime, "hale", entity);
+        } else {
+            showDialoguePanel(runtime, "top", "Хейл:");
+            showDialoguePanel(runtime, "bottom", "Это всего лишь черновик реструктуризации активов фонда, к исчезновению Гранта он отношения не имеет.");
+            yield;
+            closeDialoguePanel(runtime);
+        }
+    },
+
+    "grant_interact": function* (runtime, entity) {
+        if (globalThis.DialogueManager && globalThis.DialogueManager.interactWith) {
+            yield* globalThis.DialogueManager.interactWith(runtime, "grant", entity);
+        } else {
+            showDialoguePanel(runtime, "top", "Грант:");
+            showDialoguePanel(runtime, "bottom", "Ты наконец сложил все части головоломки, детектив. Вспомни штурм 1996 года.");
+            yield;
+            closeDialoguePanel(runtime);
+        }
     }
 };
 
 // Вспомогательные функции отрисовки UI панелей
 function showDialoguePanel(runtime, position, text) {
     const isTop = position === "top";
-    const panel = runtime.objects[isTop ? "DialogPanelTop" : "DialogPanelBottom"]?.getFirstInstance();
-    const txtObj = runtime.objects[isTop ? "DialogTextTop" : "DialogTextBottom"]?.getFirstInstance();
+    const panelObj = runtime.objects[isTop ? "DialogPanelTop" : "DialogPanelBottom"];
+    const txtObjType = runtime.objects[isTop ? "DialogTextTop" : "DialogTextBottom"];
+    const panel = panelObj ? panelObj.getFirstInstance() : null;
+    const txtObj = txtObjType ? txtObjType.getFirstInstance() : null;
 
     if (panel) panel.isVisible = true;
     if (txtObj) {
-        txtObj.isVisible = true;
-        txtObj.text = text;
-    }
+txtObj.isVisible = true;
+txtObj.text = text;
 }
-
+}
 function closeDialoguePanel(runtime) {
-    const panelTop = runtime.objects["DialogPanelTop"]?.getFirstInstance();
-    const panelBottom = runtime.objects["DialogPanelBottom"]?.getFirstInstance();
-    const txtTop = runtime.objects["DialogTextTop"]?.getFirstInstance();
-    const txtBottom = runtime.objects["DialogTextBottom"]?.getFirstInstance();
-
-    if (panelTop) panelTop.isVisible = false;
-    if (panelBottom) panelBottom.isVisible = false;
-    if (txtTop) txtTop.text = "";
-    if (txtBottom) txtBottom.text = "";
+const panelTop = runtime.objects["DialogPanelTop"] ? runtime.objects["DialogPanelTop"].getFirstInstance() : null;
+const panelBottom = runtime.objects["DialogPanelBottom"] ? runtime.objects["DialogPanelBottom"].getFirstInstance() : null;
+const txtTop = runtime.objects["DialogTextTop"] ? runtime.objects["DialogTextTop"].getFirstInstance() : null;
+const txtBottom = runtime.objects["DialogTextBottom"] ? runtime.objects["DialogTextBottom"].getFirstInstance() : null;
+if (panelTop) panelTop.isVisible = false;
+if (panelBottom) panelBottom.isVisible = false;
+if (txtTop) txtTop.text = "";
+if (txtBottom) txtBottom.text = "";
 }

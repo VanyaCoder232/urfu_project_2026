@@ -1,10 +1,8 @@
 import { Inventory } from "./components/inventory.js";
 import { InteractManager } from "./config/interact.js";
 import { GameStates } from "./config/states.js";
-import { EvidenceManager } from "./config/evidence.js";
-import { EvidenceTypes } from "./config/evidence.js";
+import { EvidenceManager, EvidenceTypes } from "./config/evidence.js";
 import { DreamManager } from "./config/dreamManager.js";
-
 
 // Настройки камеры-бокса (Пункты 6 и 8 GDD)
 const CAMERA_DEADZONE_W = 120; // Половина ширины области удержания
@@ -20,30 +18,12 @@ runOnStartup(async runtime => {
     });
 });
 
-
 async function OnBeforeProjectStart(runtime) {
-
-
-    // 1. Привязываем менеджер взаимодействий к глобальной видимости и пр. что нужно
+    // 1. Привязываем менеджеры к глобальной видимости
     globalThis.InteractManager = InteractManager;
     globalThis.EvidenceManager = EvidenceManager;
     globalThis.EvidenceTypes = EvidenceTypes;
     globalThis.DreamManager = DreamManager;
-
-
-    // runtime.addEventListener("keydown", async (e) => {
-    // // Проверяем физическую клавишу E (работает в любой раскладке) и игнорируем автоповтор при зажатии
-    //     if (runtime.keyboard.isKeyDown("E") || runtime.keyboard.isKeyDown("e")) {
-    //         const isInteracted = await globalThis.InteractManager?.handleInteractKey(runtime);
-
-    //         // Если взаимодействия не было И мы в мире снов — стреляем
-    //         if (!isInteracted && globalThis.GameStateContext?.currentState === "dream") {
-    //             shootInDream(runtime);
-    //         }
-    //     }
-    // });
-
-
 
     // 2. Создаем ЕДИНЫЙ глобальный контекст игры
     globalThis.GameStateContext = {
@@ -62,7 +42,6 @@ async function OnBeforeProjectStart(runtime) {
         changeWorld(stateName) {
             this.currentState = stateName;
 
-            // Закрываем все панели диалогов при смене мира и пр. (напр. журнал)
             if (runtime.objects.DialogPanelTop) {
                 runtime.objects.DialogPanelTop.getAllInstances().forEach(i => i.isVisible = false);
                 runtime.objects.DialogPanelBottom.getAllInstances().forEach(i => i.isVisible = false);
@@ -78,21 +57,36 @@ async function OnBeforeProjectStart(runtime) {
         }
     };
 
-    // 3. Обработчик загрузки КАЖДОГО макета (срабатывает при переходе через двери и миры)
+    // 3. Обработчик загрузки КАЖДОГО макета
     runtime.addEventListener("afterlayoutstart", () => {
         globalThis.EvidenceManager.hideJournal(runtime);
-        const player = runtime.objects.PlayerBox?.getFirstInstance();
+
+        // Автоматически применяем анимацию (текстуру) для всех Entity по их переменной type
+        if (runtime.objects.Entity) {
+            for (const entity of runtime.objects.Entity.getAllInstances()) {
+                const animName = entity.instVars.type;
+                if (animName) {
+                    try {
+                        entity.setAnimation(animName);
+                    } catch (e) {
+                        // Если текстура с таким именем ещё не нарисована — остаётся стандартная анимация Default
+                    }
+                }
+            }
+        }
+
+        const player = runtime.objects.PlayerBox ? runtime.objects.PlayerBox.getFirstInstance() : null;
         if (!player) return;
 
-        // Если мы перешли через дверь — ставим игрока рядом с целевой дверью (объект Door)
+        // Если мы перешли через дверь — ставим игрока рядом с целевой дверью
         const targetId = globalThis.GameStateContext.pendingDoorId;
         if (targetId && runtime.objects.Door) {
             const doors = runtime.objects.Door.getAllInstances();
             const spawnDoor = doors.find(d => d.instVars.doorId === targetId);
 
             if (spawnDoor) {
-                const offsetX = spawnDoor.instVars.spawnOffsetX ?? 0;
-                const offsetY = spawnDoor.instVars.spawnOffsetY ?? 48;
+                const offsetX = spawnDoor.instVars.spawnOffsetX !== undefined ? spawnDoor.instVars.spawnOffsetX : 0;
+                const offsetY = spawnDoor.instVars.spawnOffsetY !== undefined ? spawnDoor.instVars.spawnOffsetY : 48;
                 player.x = spawnDoor.x + offsetX;
                 player.y = spawnDoor.y + offsetY;
             } else {
@@ -112,10 +106,9 @@ async function OnBeforeProjectStart(runtime) {
             GameStates[currentWorld].init(runtime);
         }
     });
-
     // 4. Единый кадровый цикл игры (Паркур, Боёвка и Камера-бокс)
     runtime.addEventListener("tick", () => {
-        const player = runtime.objects.PlayerBox?.getFirstInstance();
+        const player = runtime.objects.PlayerBox ? runtime.objects.PlayerBox.getFirstInstance() : null;
         if (!player) return;
 
         // --- ЛОГИКА ДЛЯ МИРА СНОВ / БИТВЫ (dream) ---
@@ -154,27 +147,6 @@ async function OnBeforeProjectStart(runtime) {
                 // ПАРКУР: Быстрое перемещение / Рывок на клавишу Shift
                 platform.maxSpeed = runtime.keyboard.isKeyDown("Shift") ? 600 : 330;
             }
-
-        //     // СТРЕЛЬБА И БОЕВКА: Нажатие на клавишу E в мире снов
-        //     if (runtime.keyboard.isKeyDown("E") || runtime.keyboard.isKeyDown("e")) {
-        //         // Проверяем, что мы в реальном мире (в мире снов E отвечает за стрельбу)
-        //         // if (globalThis.GameStateContext?.currentState !== "real") return;
-        //         console.log("Взаимодействие в мире снов.")
-        //         if (globalThis.InteractManager) {
-        //             globalThis.InteractManager.handleInteractKey(runtime);
-        //         } 
-        //         else {
-        //             console.error("InteractManager не найден!");
-        //         }
-        //         // const now = runtime.gameTime;
-        //         // if (!player.instVars.lastShotTime || now - player.instVars.lastShotTime > 0.4) {
-        //         //     player.instVars.lastShotTime = now;
-        //         //     console.log("💥 БОЙ: Выстрел в мире снов!");
-        //         //     if (runtime.objects.Audio) {
-        //         //         runtime.objects.Audio.play("shoot_sound", false, -5);
-        //         //     }
-        //         // }
-        //     }
         }
 
         // --- ОБЩАЯ ЛОГИКА ДЛЯ ОБОИХ МИРОВ: КАМЕРА-БОКС (Пункты 6 и 8 GDD) ---
