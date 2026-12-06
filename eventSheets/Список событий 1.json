@@ -465,9 +465,9 @@
 				{
 					"id": "on-mouse-wheel",
 					"objectClass": "Мышь",
-					"sid": 160938805490855,
+					"sid": 228432583883959,
 					"parameters": {
-						"direction": "up"
+						"direction": "down"
 					}
 				}
 			],
