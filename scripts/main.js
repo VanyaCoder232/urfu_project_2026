@@ -47,6 +47,12 @@ async function OnBeforeProjectStart(runtime) {
 
     // 2. Создаем ЕДИНЫЙ глобальный контекст игры
     globalThis.GameStateContext = {
+
+        flags: {
+
+    
+        },
+
         currentState: "real", // Начальный мир — всегда реальный
         playerStats: { hp: 20, maxHp: 20, equippedWeapon: null },
         currentStage: 1,
@@ -117,6 +123,42 @@ async function OnBeforeProjectStart(runtime) {
     runtime.addEventListener("tick", () => {
         const player = runtime.objects.PlayerBox?.getFirstInstance();
         if (!player) return;
+
+        // Проверка зон-триггеров (StoryTrigger)
+        if (runtime.objects.StoryTrigger && !globalThis.InteractManager?.currentSequence) {
+            for (const trigger of runtime.objects.StoryTrigger.getAllInstances()) {
+                const isOverlapping = runtime.collisions.testOverlap(player, trigger);
+
+                // Если игрок вышел из зоны — сбрасываем локальную блокировку
+                if (!isOverlapping) {
+                    trigger.instVars.wasOverlapping = false;
+                    continue;
+                }
+
+                // Если игрок уже стоит внутри с прошлого кадра — пропускаем
+                if (trigger.instVars.wasOverlapping) continue;
+
+                const flagName = trigger.instVars.flagName;
+                // Проверка на отработанность через глобальный флаг
+                if (flagName && globalThis.GameStateContext.flags[flagName]) {
+                    continue;
+                }
+
+                trigger.instVars.wasOverlapping = true;
+
+                // Ставим флаг отработанности сразу при активации (или передаём в startCutscene, чтобы поставить в конце)
+                if (flagName) {
+                    globalThis.GameStateContext.flags[flagName] = true;
+                }
+
+                globalThis.InteractManager.startCutscene(runtime, trigger.instVars.actionName);
+                break;
+            }
+        }
+
+
+
+        
 
         // --- ЛОГИКА ДЛЯ МИРА СНОВ / БИТВЫ (dream) ---
         if (globalThis.GameStateContext.currentState === "dream") {

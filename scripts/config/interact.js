@@ -25,16 +25,16 @@ export const InteractManager = {
         let objCategory = null; // "door" или "entity"
 
         // Двери ищем только в реальном мире
-    if (globalThis.GameStateContext?.currentState === "real" && runtime.objects.Door) {
-        for (const door of runtime.objects.Door.getAllInstances()) {
-            const dist = Math.hypot(player.x - door.x, player.y - door.y);
-            if (dist <= minDist) {
-                minDist = dist;
-                closestObj = door;
-                objCategory = "door";
+        if (globalThis.GameStateContext?.currentState === "real" && runtime.objects.Door) {
+            for (const door of runtime.objects.Door.getAllInstances()) {
+                const dist = Math.hypot(player.x - door.x, player.y - door.y);
+                if (dist <= minDist) {
+                    minDist = dist;
+                    closestObj = door;
+                    objCategory = "door";
+                }
             }
         }
-    }
 
         // Интерактивные сущности (Entity) ищем в обоих мирах
         if (runtime.objects.Entity) {
@@ -78,6 +78,31 @@ export const InteractManager = {
 
     },
 
+    startCutscene(runtime, actionName) {
+        if (this.currentSequence || !actionName) return;
+
+        let generator = null;
+        if (InteractActions[actionName]) {
+            generator = InteractActions[actionName](runtime, null);
+        } else if (globalThis.PlotManager?.scriptData[actionName]) {
+            generator = globalThis.PlotManager.playScene(runtime, actionName);
+        }
+
+        if (generator) {
+            runtime.globalVars.IsEntityInteractionActive = true;
+            runtime.globalVars.IsValidPlayerMoving = false;
+
+            this.currentSequence = generator;
+            const next = this.currentSequence.next();
+            if (next.done) {
+                this.currentSequence = null;
+                runtime.globalVars.IsEntityInteractionActive = false;
+                runtime.globalVars.IsValidPlayerMoving = true;
+            }
+        }
+    },
+
+
     // Обработка конкретной сущности Entity по её переменной type
     async tryInteract(runtime, entity) {
         if (this.currentSequence) {
@@ -93,13 +118,23 @@ export const InteractManager = {
         if (!entity || !entity.instVars) return;
 
         const actionName = entity.instVars.type;
-        const action = InteractActions[actionName];
 
-        if (action) {
+        let generator = null;
+
+        // 1. Сначала ищем в старом InteractActions (для обратной совместимости)
+        if (InteractActions[actionName]) {
+            generator = InteractActions[actionName](runtime, entity);
+        } 
+        // 2. Если там нет — ищем сцену в JSON через PlotManager!
+        else if (globalThis.PlotManager?.scriptData[actionName]) {
+            generator = globalThis.PlotManager.playScene(runtime, actionName);
+        }
+
+        if (generator) {
             runtime.globalVars.IsEntityInteractionActive = true;
             runtime.globalVars.IsValidPlayerMoving = false;
 
-            this.currentSequence = action(runtime, entity);
+            this.currentSequence = generator;
             const next = this.currentSequence.next();
             if (next.done) {
                 this.currentSequence = null;

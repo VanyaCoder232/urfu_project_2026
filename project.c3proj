@@ -100,7 +100,8 @@
 			"Door",
 			"Evidence",
 			"EvidenceJournal",
-			"Мышь"
+			"Мышь",
+			"StoryTrigger"
 		],
 		"subfolders": []
 	},
@@ -186,6 +187,14 @@
 							"name": "dreamManager.js",
 							"type": "application/javascript",
 							"sid": 274453460588331,
+							"script-info": {
+								"purpose": "none"
+							}
+						},
+						{
+							"name": "PlotManager.js",
+							"type": "application/javascript",
+							"sid": 784626108683584,
 							"script-info": {
 								"purpose": "none"
 							}
@@ -301,6 +310,78 @@
 					"name": "License2.txt",
 					"type": "text/plain",
 					"sid": 649509835496768,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter1.json",
+					"type": "application/json",
+					"sid": 195050103376144,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter0.json",
+					"type": "application/json",
+					"sid": 574277480347578,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter9.json",
+					"type": "application/json",
+					"sid": 265497009888728,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter2.json",
+					"type": "application/json",
+					"sid": 997799458724178,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter5.json",
+					"type": "application/json",
+					"sid": 303851992391475,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter6.json",
+					"type": "application/json",
+					"sid": 504257727964906,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter3.json",
+					"type": "application/json",
+					"sid": 827154968835183,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter7.json",
+					"type": "application/json",
+					"sid": 198410382298555,
+					"file-info": {
+						"purpose": "none"
+					}
+				},
+				{
+					"name": "chapter4.json",
+					"type": "application/json",
+					"sid": 990611702398906,
 					"file-info": {
 						"purpose": "none"
 					}
